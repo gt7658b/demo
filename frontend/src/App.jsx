@@ -62,7 +62,7 @@ export default function App() {
       if (!Array.isArray(results)) {
         throw new Error("The server returned an unexpected response.");
       }
-      setListings(results);
+      setListings([...results].sort((left, right) => right.rankingScore - left.rankingScore));
     } catch (requestError) {
       if (requestError.name !== "AbortError") {
         setError(requestError.message || "Unable to load listings. Please try again.");

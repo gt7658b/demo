@@ -50,7 +50,8 @@ at most two decimal places, and `maxPrice` must be greater than `minPrice`;
 filters return `400` with `{"message":"Number format not correct"}`. If the
 listing data cannot be loaded, the API returns `503` with
 `{"message":"System not available now"}`. The UI lets you choose 5, 10, 25, 50,
-or 100 listings per page.
+or 100 listings per page. Listings include a `rankingScore` field and the UI sorts
+results by it in descending order.
 
 Press `Ctrl+C` in the terminal to stop the application.
 

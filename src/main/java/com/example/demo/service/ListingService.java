@@ -8,7 +8,9 @@ import org.springframework.stereotype.Service;
 
 import com.example.demo.exception.ListingValidationException;
 import com.example.demo.model.Listing;
+import com.example.demo.model.SearchCriteria;
 import com.example.demo.repository.ListingRepository;
+import com.example.demo.utils.Ranking;
 
 @Service
 public class ListingService {
@@ -41,16 +43,23 @@ public class ListingService {
 			throw new ListingValidationException("minBedrooms must be greater than 0");
 		}
 
+		SearchCriteria searchCriteria = new SearchCriteria(
+				parsedMinPrice, parsedMaxPrice, parsedMinBedrooms, city, keyword);
 		String normalizedCity = normalize(city);
 		String normalizedKeyword = normalize(keyword);
 
 		return listingRepository.findAll().stream()
-				.filter(listing -> parsedMinPrice == null || listing.price().compareTo(parsedMinPrice) >= 0)
-				.filter(listing -> parsedMaxPrice == null || listing.price().compareTo(parsedMaxPrice) <= 0)
-				.filter(listing -> parsedMinBedrooms == null || listing.bedrooms() >= parsedMinBedrooms)
+				.filter(listing -> searchCriteria.minPrice() == null
+						|| listing.price().compareTo(searchCriteria.minPrice()) >= 0)
+				.filter(listing -> searchCriteria.maxPrice() == null
+						|| listing.price().compareTo(searchCriteria.maxPrice()) <= 0)
+				.filter(listing -> searchCriteria.minBedrooms() == null
+						|| listing.bedrooms() >= searchCriteria.minBedrooms())
 				.filter(listing -> normalizedCity == null || listing.city().equalsIgnoreCase(normalizedCity))
 				.filter(listing -> normalizedKeyword == null
 						|| listing.description().toLowerCase(Locale.ROOT).contains(normalizedKeyword))
+				.map(listing -> listing.withRankingScore(
+						Ranking.calculateRankingScore(listing, searchCriteria)))
 				.toList();
 	}
 

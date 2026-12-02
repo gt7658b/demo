@@ -3,6 +3,8 @@ package com.example.demo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Map;
+import java.time.LocalDate;
+import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.example.demo.controller.ApiExceptionHandler;
 import com.example.demo.exception.ListingDataUnavailableException;
+import com.example.demo.model.Listing;
+import com.example.demo.model.SearchCriteria;
+import com.example.demo.utils.Ranking;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -50,14 +55,17 @@ class DemoApplicationTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[0].id").value("A2"))
-				.andExpect(jsonPath("$[1].id").value("B8"));
+				.andExpect(jsonPath("$[1].id").value("B8"))
+				.andExpect(jsonPath("$[0].rankingScore").isNumber())
+				.andExpect(jsonPath("$[1].rankingScore").isNumber());
 	}
 
 	@Test
 	void returnsAllListingsWhenNoFiltersAreProvided() throws Exception {
 		mockMvc.perform(get("/api/listings"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(12));
+				.andExpect(jsonPath("$.length()").value(12))
+				.andExpect(jsonPath("$[0].rankingScore").isNumber());
 	}
 
 	@Test
@@ -127,5 +135,39 @@ class DemoApplicationTests {
 
 		assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
 		assertEquals(Map.of("message", "System not available now"), response.getBody());
+	}
+
+	@Test
+	void calculatesRecencyScoreForTheLastWeek() {
+		assertEquals(3.0f, Ranking.calculateRecencyScore(LocalDate.now().minusWeeks(1).toString()));
+		assertEquals(3.0f, Ranking.calculateRecencyScore(LocalDate.now().toString()));
+	}
+
+	@Test
+	void calculatesRecencyScoreBetweenAWeekAndAMonth() {
+		assertEquals(2.0f, Ranking.calculateRecencyScore(LocalDate.now().minusWeeks(1).minusDays(1).toString()));
+		assertEquals(2.0f, Ranking.calculateRecencyScore(LocalDate.now().minusMonths(1).toString()));
+	}
+
+	@Test
+	void returnsOneForListingsOlderThanAMonth() {
+		assertEquals(1.0f, Ranking.calculateRecencyScore(
+				LocalDate.now().minusMonths(1).minusDays(1).toString()));
+	}
+
+	@Test
+	void calculatesRelevanceFromMinimumBedrooms() {
+		SearchCriteria criteria = new SearchCriteria(null, null, 3, null, null);
+
+		assertEquals(2.0f, Ranking.calculateRelevanceScore(listingWithBedrooms(3), criteria));
+		assertEquals(2.0f, Ranking.calculateRelevanceScore(listingWithBedrooms(4), criteria));
+		assertEquals(1.0f, Ranking.calculateRelevanceScore(listingWithBedrooms(5), criteria));
+		assertEquals(1.0f, Ranking.calculateRelevanceScore(
+				listingWithBedrooms(3), new SearchCriteria(null, null, null, null, null)));
+	}
+
+	private Listing listingWithBedrooms(int bedrooms) {
+		return new Listing("test", null, null, null, null, null, BigDecimal.ONE, bedrooms,
+				null, 0, null, null, null, null, null, null);
 	}
 }

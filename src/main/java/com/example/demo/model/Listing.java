@@ -17,5 +17,11 @@ public record Listing(
 		BigDecimal longitude,
 		String listedDate,
 		String status,
-		String description) {
+		String description,
+		Float rankingScore) {
+
+	public Listing withRankingScore(float rankingScore) {
+		return new Listing(id, source, address, city, state, zip, price, bedrooms, bathrooms,
+				sqft, latitude, longitude, listedDate, status, description, rankingScore);
+	}
 }
