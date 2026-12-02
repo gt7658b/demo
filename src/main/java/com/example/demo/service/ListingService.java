@@ -4,10 +4,9 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.example.demo.exception.ListingValidationException;
 import com.example.demo.model.Listing;
 import com.example.demo.repository.ListingRepository;
 
@@ -21,31 +20,66 @@ public class ListingService {
 	}
 
 	public List<Listing> findListings(
-			BigDecimal minPrice,
-			BigDecimal maxPrice,
-			Integer minBedrooms,
+			String minPrice,
+			String maxPrice,
+			String minBedrooms,
 			String city,
 			String keyword) {
-		if ((minPrice != null && minPrice.signum() < 0)
-				|| (maxPrice != null && maxPrice.signum() < 0)
-				|| (minBedrooms != null && minBedrooms < 0)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Filter values cannot be negative");
+		BigDecimal parsedMinPrice = parseDecimal(minPrice);
+		BigDecimal parsedMaxPrice = parseDecimal(maxPrice);
+		Integer parsedMinBedrooms = parseInteger(minBedrooms);
+
+		if ((parsedMinPrice != null && parsedMinPrice.signum() <= 0)
+				|| (parsedMaxPrice != null && parsedMaxPrice.signum() <= 0)) {
+			throw new ListingValidationException("Prices must be greater than 0");
 		}
-		if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "minPrice cannot be greater than maxPrice");
+		if (parsedMinPrice != null && parsedMaxPrice != null
+				&& parsedMaxPrice.compareTo(parsedMinPrice) <= 0) {
+			throw new ListingValidationException("maxPrice must be greater than minPrice");
+		}
+		if (parsedMinBedrooms != null && parsedMinBedrooms <= 0) {
+			throw new ListingValidationException("minBedrooms must be greater than 0");
 		}
 
 		String normalizedCity = normalize(city);
 		String normalizedKeyword = normalize(keyword);
 
 		return listingRepository.findAll().stream()
-				.filter(listing -> minPrice == null || listing.price().compareTo(minPrice) >= 0)
-				.filter(listing -> maxPrice == null || listing.price().compareTo(maxPrice) <= 0)
-				.filter(listing -> minBedrooms == null || listing.bedrooms() >= minBedrooms)
+				.filter(listing -> parsedMinPrice == null || listing.price().compareTo(parsedMinPrice) >= 0)
+				.filter(listing -> parsedMaxPrice == null || listing.price().compareTo(parsedMaxPrice) <= 0)
+				.filter(listing -> parsedMinBedrooms == null || listing.bedrooms() >= parsedMinBedrooms)
 				.filter(listing -> normalizedCity == null || listing.city().equalsIgnoreCase(normalizedCity))
 				.filter(listing -> normalizedKeyword == null
 						|| listing.description().toLowerCase(Locale.ROOT).contains(normalizedKeyword))
 				.toList();
+	}
+
+	private BigDecimal parseDecimal(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+
+		try {
+			BigDecimal number = new BigDecimal(value.trim());
+			if (number.stripTrailingZeros().scale() > 2) {
+				throw new ListingValidationException("Number format not correct");
+			}
+			return number;
+		} catch (NumberFormatException exception) {
+			throw new ListingValidationException("Number format not correct");
+		}
+	}
+
+	private Integer parseInteger(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+
+		try {
+			return Integer.valueOf(value.trim());
+		} catch (NumberFormatException exception) {
+			throw new ListingValidationException("Number format not correct");
+		}
 	}
 
 	private String normalize(String value) {

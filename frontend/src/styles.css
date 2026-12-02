@@ -16,7 +16,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -101,6 +102,7 @@ input::placeholder {
 }
 
 input:focus-visible,
+select:focus-visible,
 button:focus-visible {
   outline: 3px solid rgb(82 99 197 / 25%);
   outline-offset: 2px;
@@ -224,6 +226,17 @@ td.description {
   padding: 7px 12px;
 }
 
+.page-size-field select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  color: #1d2939;
+  background: #fff;
+  font-weight: 400;
+}
+
 @media (max-width: 760px) {
   .page {
     width: min(100% - 28px, 600px);
@@ -260,6 +273,7 @@ td.description {
   }
 
   .pagination {
+    flex-wrap: wrap;
     gap: 10px;
   }
 }

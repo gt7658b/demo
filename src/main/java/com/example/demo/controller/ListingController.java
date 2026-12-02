@@ -1,6 +1,5 @@
 package com.example.demo.controller;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +22,9 @@ public class ListingController {
 
 	@GetMapping
 	public List<Listing> findListings(
-			@RequestParam(required = false) BigDecimal minPrice,
-			@RequestParam(required = false) BigDecimal maxPrice,
-			@RequestParam(required = false) Integer minBedrooms,
+			@RequestParam(required = false) String minPrice,
+			@RequestParam(required = false) String maxPrice,
+			@RequestParam(required = false) String minBedrooms,
 			@RequestParam(required = false) String city,
 			@RequestParam(required = false) String keyword) {
 		return listingService.findListings(minPrice, maxPrice, minBedrooms, city, keyword);

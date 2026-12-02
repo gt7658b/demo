@@ -44,6 +44,14 @@ and `keyword` (matched against the listing description). For example:
 http://localhost:8080/api/listings?minPrice=400000&maxPrice=600000&minBedrooms=2&city=Springfield&keyword=yard
 ```
 
+The service validates numeric filters: prices must be greater than zero, have
+at most two decimal places, and `maxPrice` must be greater than `minPrice`;
+`minBedrooms` must be a positive integer. Malformed or over-precise numeric
+filters return `400` with `{"message":"Number format not correct"}`. If the
+listing data cannot be loaded, the API returns `503` with
+`{"message":"System not available now"}`. The UI lets you choose 5, 10, 25, 50,
+or 100 listings per page.
+
 Press `Ctrl+C` in the terminal to stop the application.
 
 ## Rebuild the UI
