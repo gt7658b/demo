@@ -168,6 +168,6 @@ class DemoApplicationTests {
 
 	private Listing listingWithBedrooms(int bedrooms) {
 		return new Listing("test", null, null, null, null, null, BigDecimal.ONE, bedrooms,
-				null, 0, null, null, null, null, null, null);
+				1.0f, 0, 0.0f, 0.0f, null, null, null, null);
 	}
 }
