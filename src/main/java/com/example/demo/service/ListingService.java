@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
@@ -48,7 +49,7 @@ public class ListingService {
 		String normalizedCity = normalize(city);
 		String normalizedKeyword = normalize(keyword);
 
-		return listingRepository.findAll().stream()
+		List<Listing> listings = listingRepository.findAll().stream()
 				.filter(listing -> searchCriteria.minPrice() == null
 						|| listing.price().compareTo(searchCriteria.minPrice()) >= 0)
 				.filter(listing -> searchCriteria.maxPrice() == null
@@ -58,8 +59,13 @@ public class ListingService {
 				.filter(listing -> normalizedCity == null || listing.city().equalsIgnoreCase(normalizedCity))
 				.filter(listing -> normalizedKeyword == null
 						|| listing.description().toLowerCase(Locale.ROOT).contains(normalizedKeyword))
+				.toList();
+
+		List<LocalDate> dateBucket = Ranking.getListingDatesRecencyBucket(listings);
+
+		return listings.stream()
 				.map(listing -> listing.withRankingScore(
-						Ranking.calculateRankingScore(listing, searchCriteria)))
+						Ranking.calculateRankingScore(listing, searchCriteria, dateBucket)))
 				.toList();
 	}
 

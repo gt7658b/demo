@@ -2,9 +2,10 @@ package com.example.demo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Map;
-import java.time.LocalDate;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -138,21 +139,74 @@ class DemoApplicationTests {
 	}
 
 	@Test
-	void calculatesRecencyScoreForTheLastWeek() {
-		assertEquals(3.0f, Ranking.calculateRecencyScore(LocalDate.now().minusWeeks(1).toString()));
-		assertEquals(3.0f, Ranking.calculateRecencyScore(LocalDate.now().toString()));
+	void calculatesRecencyScoreAfterTheNewestBucketDate() {
+		List<LocalDate> dateBucket = List.of(
+				LocalDate.parse("2026-09-01"),
+				LocalDate.parse("2026-08-15"),
+				LocalDate.parse("2026-08-01"),
+				LocalDate.parse("2026-07-15"));
+
+		assertEquals(5.0f, Ranking.calculateRecencyScore("2026-09-02", dateBucket));
 	}
 
 	@Test
-	void calculatesRecencyScoreBetweenAWeekAndAMonth() {
-		assertEquals(2.0f, Ranking.calculateRecencyScore(LocalDate.now().minusWeeks(1).minusDays(1).toString()));
-		assertEquals(2.0f, Ranking.calculateRecencyScore(LocalDate.now().minusMonths(1).toString()));
+	void calculatesRecencyScoreAfterTheOlderBucketDate() {
+		List<LocalDate> dateBucket = List.of(
+				LocalDate.parse("2026-09-01"),
+				LocalDate.parse("2026-08-15"),
+				LocalDate.parse("2026-08-01"),
+				LocalDate.parse("2026-07-15"));
+
+		assertEquals(4.0f, Ranking.calculateRecencyScore("2026-08-20", dateBucket));
+		assertEquals(4.0f, Ranking.calculateRecencyScore("2026-09-01", dateBucket));
 	}
 
 	@Test
-	void returnsOneForListingsOlderThanAMonth() {
-		assertEquals(1.0f, Ranking.calculateRecencyScore(
-				LocalDate.now().minusMonths(1).minusDays(1).toString()));
+	void calculatesLowestRecencyScoreAtOrBeforeTheOlderBucketDate() {
+		List<LocalDate> dateBucket = List.of(
+				LocalDate.parse("2026-09-01"),
+				LocalDate.parse("2026-08-15"),
+				LocalDate.parse("2026-08-01"),
+				LocalDate.parse("2026-07-15"));
+
+		assertEquals(3.0f, Ranking.calculateRecencyScore("2026-08-10", dateBucket));
+		assertEquals(2.0f, Ranking.calculateRecencyScore("2026-07-20", dateBucket));
+		assertEquals(1.0f, Ranking.calculateRecencyScore("2026-07-15", dateBucket));
+		assertEquals(2.0f, Ranking.calculateRecencyScore("2026-07-31", dateBucket));
+	}
+
+	@Test
+	void createsFourRecencyBucketDates() {
+		List<Listing> listings = List.of(
+				listingWithDate("2026-09-10"),
+				listingWithDate("2026-09-09"),
+				listingWithDate("2026-09-08"),
+				listingWithDate("2026-09-07"),
+				listingWithDate("2026-09-06"),
+				listingWithDate("2026-09-05"),
+				listingWithDate("2026-09-04"),
+				listingWithDate("2026-09-03"),
+				listingWithDate("2026-09-02"),
+				listingWithDate("2026-09-01"));
+
+		assertEquals(List.of(
+				LocalDate.parse("2026-09-08"),
+				LocalDate.parse("2026-09-06"),
+				LocalDate.parse("2026-09-04"),
+				LocalDate.parse("2026-09-02")), Ranking.getListingDatesRecencyBucket(listings));
+	}
+
+	@Test
+	void calculatesWeightedRankingScore() {
+		List<LocalDate> dateBucket = List.of(
+				LocalDate.parse("2026-09-01"),
+				LocalDate.parse("2026-08-15"),
+				LocalDate.parse("2026-08-01"),
+				LocalDate.parse("2026-07-15"));
+		SearchCriteria criteria = new SearchCriteria(null, null, 3, null, null);
+		Listing listing = listingWithDate("2026-09-02");
+
+		assertEquals(3.2f, Ranking.calculateRankingScore(listing, criteria, dateBucket), 0.0001f);
 	}
 
 	@Test
@@ -169,5 +223,10 @@ class DemoApplicationTests {
 	private Listing listingWithBedrooms(int bedrooms) {
 		return new Listing("test", null, null, null, null, null, BigDecimal.ONE, bedrooms,
 				1.0f, 0, 0.0f, 0.0f, null, null, null, null);
+	}
+
+	private Listing listingWithDate(String listedDate) {
+		return new Listing("test", null, null, null, null, null, BigDecimal.ONE, 3,
+				1.0f, 0, 0.0f, 0.0f, listedDate, null, null, null);
 	}
 }

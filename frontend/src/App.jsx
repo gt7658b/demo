@@ -188,6 +188,7 @@ export default function App() {
                     <th scope="col">Address</th>
                     <th scope="col">City</th>
                     <th scope="col">Price</th>
+                    <th scope="col">Listed date</th>
                     <th scope="col">Beds</th>
                     <th scope="col">Baths</th>
                     <th scope="col">Description</th>
@@ -199,6 +200,7 @@ export default function App() {
                       <td>{listing.address}</td>
                       <td>{listing.city}</td>
                       <td className="price">{currency.format(Number(listing.price))}</td>
+                      <td>{listing.listedDate}</td>
                       <td>{listing.bedrooms}</td>
                       <td>{listing.bathrooms}</td>
                       <td className="description">{listing.description}</td>
